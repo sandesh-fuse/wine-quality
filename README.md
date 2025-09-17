@@ -17,7 +17,8 @@ wine-quality/
 ├─ models/
 │  ├─ xgb_wine_model.pkl
 │  ├─ scaler.pkl
-│  └─ label_encoder.pkl
+│  ├─ label_encoder.pkl
+│  └─ wine_type_encoder.pkl
 ├─ README.md
 └─ requirements.txt
 ```
@@ -56,12 +57,17 @@ The preprocessing pipeline (`get_cleaned_data`) does the following:
 1. Loads the wine dataset using `load_wine_data()`.
 2. Drops unnecessary or highly correlated columns:
 
-   * `wine_type`, `chlorides`, `pH`, `free sulfur dioxide`, `citric acid`
-3. Splits data into features (`X`) and target (`quality`).
-4. Performs **train/test split**.
-5. Scales numeric features using `StandardScaler`.
-6. Encodes labels using `LabelEncoder`.
-7. Saves `scaler.pkl` and `label_encoder.pkl` in `models/` for inference.
+   * `chlorides`, `pH`, `free sulfur dioxide`, `citric acid`
+3. Keeps `wine_type` and **label encodes it** (`red`/`white`) using `LabelEncoder`.
+4. Splits data into features (`X`) and target (`quality`).
+5. Performs **train/test split**.
+6. Scales all features using `StandardScaler`.
+7. Encodes target labels using `LabelEncoder`.
+8. Saves the following for inference:
+
+   * `scaler.pkl` – for scaling new data
+   * `label_encoder.pkl` – for encoding target labels
+   * `wine_type_encoder.pkl` – for encoding `wine_type` during inference
 
 ---
 
@@ -75,10 +81,10 @@ python src/model/train_model.py
 
 This will:
 
-* Train an **XGBoost classifier**.
+* Train an **XGBoost classifier** using all numeric features plus the encoded `wine_type`.
 * Save the trained model to `models/xgb_wine_model.pkl`.
 * Save the test data (`X_test`, `y_test`, `LabelEncoder`) to `models/test_data.pkl`.
-* Save the `StandardScaler` for future inference.
+* Save the `StandardScaler` and `wine_type_encoder` for future inference.
 
 ---
 
@@ -106,17 +112,18 @@ You can predict wine quality for custom input using:
 python src/model/predict_terminal.py
 ```
 
-* Enter values for the features one by one:
+* Enter `wine_type` as **red** or **white**.
+
+* Enter values for the following features one by one:
 
   * `fixed acidity`, `volatile acidity`, `residual sugar`, `total sulfur dioxide`, `density`, `sulphates`, `alcohol`
-* The script scales the input using the saved `scaler.pkl`.
-* It predicts and outputs the **wine quality** using the saved model and label encoder.
+
+* The script automatically **encodes `wine_type`**, scales all features using the saved `scaler.pkl`, and predicts wine quality using the saved model and label encoder.
 
 ---
 
 ## Notes
 
-* Always save and load the **scaler** and **label encoder** to ensure consistent preprocessing between training and inference.
+* Always save and load the **scaler**, **wine\_type encoder**, and **label encoder** to ensure consistent preprocessing between training and inference.
 * The pipeline is modular: you can update `data_preprocessing.py` to include new features or preprocessing steps without changing the training or inference scripts.
-
----
+* `wine_type` is now an integral feature for training and inference, so input must be correctly specified (`red`/`white`).

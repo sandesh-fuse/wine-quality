@@ -4,10 +4,12 @@ import joblib
 # --- Load saved objects ---
 xgb_model = joblib.load("models/xgb_wine_model.pkl")
 le = joblib.load("models/label_encoder.pkl")
-scaler = joblib.load("models/scaler.pkl")  # Must have been saved during training
+scaler = joblib.load("models/scaler.pkl")
+wine_type_encoder = joblib.load("models/wine_type_encoder.pkl")
 
 # --- Define feature names (after preprocessing) ---
 feature_names = [
+    "wine_type",  # Added wine_type
     "fixed acidity",
     "volatile acidity",
     "residual sugar",
@@ -20,9 +22,21 @@ feature_names = [
 
 # --- Function to get user input ---
 def get_user_input():
-    print("Enter values for the following features:")
     user_data = []
-    for feature in feature_names:
+
+    # Wine type input
+    while True:
+        wine_type_input = input("Wine type (red/white): ").strip().lower()
+        if wine_type_input in wine_type_encoder.classes_:
+            encoded_type = wine_type_encoder.transform([wine_type_input])[0]
+            user_data.append(encoded_type)
+            break
+        else:
+            print("Invalid input! Please enter 'red' or 'white'.")
+
+    # Other features
+    print("Enter numeric values for the following features:")
+    for feature in feature_names[1:]:
         while True:
             try:
                 value = float(input(f"{feature}: "))
@@ -30,6 +44,7 @@ def get_user_input():
                 break
             except ValueError:
                 print("Invalid input! Please enter a numeric value.")
+
     return np.array(user_data).reshape(1, -1)
 
 

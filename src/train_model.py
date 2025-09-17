@@ -1,10 +1,12 @@
 from xgboost import XGBClassifier
 import joblib
 from src.data_preprocessing import get_cleaned_data
+import os
 
 
 def train_xgb():
-    X_train_scaled, X_test_scaled, y_train, y_test, le = get_cleaned_data()
+    # Get cleaned data, now also returns scaler
+    X_train_scaled, X_test_scaled, y_train, y_test, le, scaler = get_cleaned_data()
 
     xgb = XGBClassifier(
         use_label_encoder=False,
@@ -20,13 +22,16 @@ def train_xgb():
     print("\nTraining XGBoost model...")
     xgb.fit(X_train_scaled, y_train)
 
-    # Save for inference
+    # --- Save for inference ---
+    os.makedirs("models", exist_ok=True)
     joblib.dump(xgb, "models/xgb_wine_model.pkl")
     print("Trained XGBoost model saved to 'models/xgb_wine_model.pkl'")
 
-    # Save test sets for evaluation
     joblib.dump((X_test_scaled, y_test, le), "models/test_data.pkl")
     print("Test data saved to 'models/test_data.pkl' for evaluation.")
+
+    joblib.dump(scaler, "models/scaler.pkl")
+    print("Scaler saved to 'models/scaler.pkl' for inference.")
 
     return xgb
 
